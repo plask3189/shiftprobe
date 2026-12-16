@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shiftprobe"
+version = "0.1.0"
+description = "Does a detector notice changed physics, or only unfamiliar states?"
+requires-python = ">=3.9"
+dependencies = ["numpy", "scipy"]
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+replay = ["gymnasium[mujoco]"]
+
+[tool.setuptools]
+packages = ["shiftprobe"]

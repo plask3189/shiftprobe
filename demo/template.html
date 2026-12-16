@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShiftProbe demo</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;color:#191919;background:#fff;max-width:1080px;margin:0 auto;padding:28px 20px}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:20px;margin:40px 0 4px}p{max-width:72ch;margin:6px 0 12px}
+.mut{color:#666}.row{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin:12px 0}
+label{font-size:14px}select,input{font:inherit;font-size:14px}input[type=range]{width:220px;vertical-align:middle}
+#plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px}
+svg{width:100%;height:auto;display:block}svg text{font:11px system-ui,sans-serif;fill:#666}svg .t{font-size:13px;fill:#191919}
+.key span{font-size:13px;margin-right:16px;white-space:nowrap}.sw{display:inline-block;width:10px;height:10px;margin-right:5px}
+#tip{position:fixed;pointer-events:none;background:#191919;color:#fff;font-size:13px;padding:6px 9px;border-radius:4px;display:none;max-width:260px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;font-size:13px}td,th{padding:4px 10px;text-align:right;border-bottom:1px solid #e6e6e6}
+td:first-child,th:first-child{text-align:left}summary{cursor:pointer;font-size:14px;margin-top:12px}
+</style></head><body>
+<h1>ShiftProbe demo</h1>
+<p>A robot's predictions start to fail. Has the physics changed, or is the robot only somewhere unfamiliar? These are the stored results of 16 baseline detectors on that question.</p>
+<h2>1. Catching harmful changes against false alarms</h2>
+<p>Set how often an alarm may fire under normal physics in familiar states. Each mark is one detector, the median of ten agents. The grey corner is the target: at most 10% false alarms and at least 90% of harmful changes caught.</p>
+<div class="row"><label>Alarm rate on familiar, normal data: <input type="range" id="rate" min="0" max="9" value="3"> <b id="rv"></b></label></div>
+<div class="key" id="key"></div><div id="plots"></div>
+<details><summary>Show the numbers</summary><div class="wrap" id="tab"></div></details>
+<h2>2. The same moments under different physics</h2>
+<p>Each pair of dots is one 20-step window, replayed from identical states and actions. Grey is normal physics, blue is the physics you choose. Only the physics differs, so a detector that separates the two has noticed the dynamics.</p>
+<div class="row"><label>Robot <select id="task"></select></label><label>Physics <select id="set"></select></label>
+<label>Detector <select id="enc"><option value="C">residual input, same setting</option><option value="D">residual input, similar effect</option><option value="A">raw input, same setting</option></select></label></div>
+<p id="say"></p><div id="strip"></div>
+<p class="mut">One agent per robot (seed 0). Scores are divided by the 5% alarm threshold, so an alarm fires to the right of 1. This page shows stored results and runs no simulation.</p>
+<div id="tip"></div>
+<script>
+const D=/*DATA*/null,$=i=>document.getElementById(i),T=Object.keys(D.curves);
+const col=b=>({raw:'#257de0',latent:'#00b894',residual:'#f47230'})[D.info[b][0].split(' ')[0]];
+const pct=v=>Math.round(v*100)+'%',tip=$('tip');
+const nm=b=>D.info[b][0]+' input, '+D.info[b][1]+(D.info[b][2]?', '+D.info[b][2]:'');
+$('key').innerHTML=[['#257de0','raw input'],['#00b894','latent-transition input'],['#f47230','residual input']].map(k=>`<span><i class="sw" style="background:${k[0]}"></i>${k[1]}</span>`).join('')+'<span>● same setting</span><span>■ similar effect</span><span>▲ remedy</span><span>○ □ order-aware</span>';
+function mark(b,x,y){const c=col(b),v=D.info[b][2],h=v=='order-aware',a=`fill="${h?'#fff':c}" stroke="${h?c:'#fff'}" stroke-width="${h?2:1}" data-b="${b}"`;
+ if(v&&!h)return`<path d="M${x} ${y-6}L${x+6} ${y+5}L${x-6} ${y+5}Z" ${a}/>`;
+ return D.info[b][1]=='same setting'?`<circle cx="${x}" cy="${y}" r="5" ${a}/>`:`<rect x="${x-4.5}" y="${y-4.5}" width="9" height="9" ${a}/>`}
+function plots(){const i=+$('rate').value;$('rv').textContent=(D.rates[i]*100)+'%';
+ const X=v=>44+v*190,Y=v=>190-v*160;
+ $('plots').innerHTML=T.map(t=>{let s=`<svg viewBox="0 0 250 232" data-t="${t}" role="img" aria-label="${t}: harmful changes caught against false alarms"><text class="t" x="44" y="16">${t}</text><rect x="${X(0)}" y="${Y(1)}" width="19" height="16" fill="#dcdcd8"/>`;
+ for(const v of[0,.5,1])s+=`<path d="M${X(0)} ${Y(v)}H${X(1)}M${X(v)} ${Y(0)}V${Y(1)}" stroke="#e6e6e6"/><text x="38" y="${Y(v)+4}" text-anchor="end">${pct(v)}</text><text x="${X(v)}" y="206" text-anchor="middle">${pct(v)}</text>`;
+ s+=`<text x="139" y="224" text-anchor="middle">false alarms, unfamiliar states</text><text transform="translate(9 110) rotate(-90)" text-anchor="middle">harmful changes caught</text>`;
+ for(const b in D.curves[t]){const p=D.curves[t][b][i];s+=mark(b,X(p[0]),Y(p[1]))}return s+'</svg>'}).join('');
+ $('tab').innerHTML='<table><tr><th>Detector</th>'+T.map(t=>`<th>${t}<br>false alarms / caught</th>`).join('')+'</tr>'+Object.keys(D.info).map(b=>`<tr><td>${nm(b)}</td>`+T.map(t=>{const p=D.curves[t][b][i];return`<td>${pct(p[0])} / ${pct(p[1])}</td>`}).join('')+'</tr>').join('')+'</table>'}
+$('plots').onmousemove=e=>{const b=e.target.dataset&&e.target.dataset.b;if(!b){tip.style.display='none';return}
+ const p=D.curves[e.target.closest('svg').dataset.t][b][+$('rate').value];tip.textContent=`${nm(b)}: ${pct(p[0])} false alarms, ${pct(p[1])} caught`;
+ tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=e.clientY+14+'px'};
+$('plots').onmouseleave=()=>tip.style.display='none';
+const label=n=>n.split(',').map(p=>{const[f,l]=p.split('=');return f+' ×'+l}).join(', ');
+function strip(){const t=$('task').value,M=D.matched[t],k=+$('set').value,S=M[$('enc').value],n=S[0],c=S[k];
+ const mx=Math.max(1.5,...n,...c)*1.04,X=v=>20+v/mx*860;let win=0;for(const a of c)for(const b of n)win+=a>b?1:a==b?.5:0;win/=c.length*n.length;
+ const o=n.map((_,i)=>i).sort((a,b)=>n[a]-n[b]);
+ $('say').innerHTML=`Detection score <b>${win.toFixed(2)}</b> (0.5 is chance, 1 is perfect). Alarms: <b>${c.filter(v=>v>1).length} of ${c.length}</b> windows under ${label(M.names[k])}, <b>${n.filter(v=>v>1).length} of ${n.length}</b> under normal physics.`;
+ let s=`<svg viewBox="0 0 900 306" role="img" aria-label="Scores of matched windows"><path d="M${X(1)} 18V270" stroke="#666" stroke-dasharray="4 3"/><text x="${X(1)+5}" y="16">alarm threshold</text>`;
+ o.forEach((i,r)=>{const y=26+r*6;s+=`<path d="M${X(n[i])} ${y}H${X(c[i])}" stroke="#d6d6d6"/><circle cx="${X(n[i])}" cy="${y}" r="3" fill="#8a8a8a"/><circle cx="${X(c[i])}" cy="${y}" r="3" fill="#257de0"/>`});
+ const st=mx>8?5:mx>3?1:.5;for(let v=0;v<=mx;v+=st)s+=`<text x="${X(v)}" y="284" text-anchor="middle">${v}</text>`;
+ $('strip').innerHTML=s+'<text x="450" y="302" text-anchor="middle">detector score, in multiples of the alarm threshold</text></svg>'}
+function sets(){const k=$('set').value;$('set').innerHTML=D.matched[$('task').value].names.map((n,i)=>i?`<option value="${i}">${label(n)}</option>`:'').join('');if(k)$('set').value=k;strip()}
+$('task').innerHTML=T.map(t=>`<option>${t}</option>`).join('');$('rate').oninput=plots;$('task').onchange=sets;$('set').onchange=$('enc').onchange=strip;
+plots();sets();$('set').value=D.matched[T[0]].names.indexOf('mass=1.38');strip();
+</script></body></html>
