@@ -33,7 +33,7 @@ class Data(unittest.TestCase):
         h, m = self.agent.heldout, self.agent.matched
         s_matched = np.repeat((m.setting > 0).astype(float)[:, None], m.s.shape[0], axis=1)
         r = sp.score.measures(h, (h.setting > 0).astype(float), s_matched, m.setting)
-        self.assertEqual([r[k] for k in sp.MEASURES], [1.0, 1.0, 0.0, 1.0])
+        self.assertEqual([r[k] for k in sp.MEASURES], [1.0, 1.0, 0.0, 0.0, 1.0])
 
     def test_bad_scores_are_rejected(self):
         h, m = self.agent.heldout, self.agent.matched

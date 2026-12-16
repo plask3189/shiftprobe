@@ -10,7 +10,7 @@ To separate two causes of prediction error in learned controllers: changed dynam
   - Held out: ×0.58, 0.72, 0.85, 1.18, 1.38, 1.75 (interpolation) and ×0.4, 2.5 (extrapolation) for each factor; six changes of two factors at once, at ×0.75 and ×1.25.
 - **Windows.** 20 consecutive steps cut at random from rollouts. Episodes that end sooner give no window, so a few settings have fewer windows for some agents.
 - **Matched windows.** 40 nominal windows per agent. The simulator state before each step was restored under other physics and the recorded action applied for one step. Steps are replayed independently: a matched window is not a continuous trajectory under the changed physics.
-- **Novelty windows.** Nominal physics with Gaussian action noise, sd 0.1 or 0.3 of the action range.
+- **Novelty windows.** Nominal physics with Gaussian action noise, sd 0.1 or 0.3 of the action range. **Jitter 0.3 is also in the training windows, with setting 0 (nominal); jitter 0.1 is only in the held-out windows.** Report false alarms at both.
 
 ## Fields of `data/windows/Gym-<task>-v4+<seed>.{train,heldout}.npz`
 | Field | Meaning |
@@ -30,15 +30,28 @@ To separate two causes of prediction error in learned controllers: changed dynam
 ## Baseline names in `data/baselines/`
 A, B: raw transitions. C, D: residuals. E, F: latent transitions. The first of each pair uses same-setting pairing, the second similar-effect pairing. Dn, Dh, Dc, Du: the four remedies applied to D. Cg, Dg, Eg, Fg: order-aware. Cga, Dga: order-aware with the action added. `_s0` and `_s1` are training seeds. Other arms in the files (such as Cs, Ds, Rs, Re, Dx) are controls that the paper does not report as baselines.
 
+`size` and `mahalanobis` (in `data/checks/`) are not learned: the mean size of the standardized residual over a window, and its Mahalanobis distance from nominal training residuals (covariance shrunk by 0.1). `summary.csv` gives medians over ten agents with bootstrap 95% intervals; `harmful_detection_no_height_rule` re-scores Ant (see below).
+
 ## Checks
 - Nominal transitions are reproduced exactly from stored simulator states (largest difference 0) for all 40 agents.
 - No MuJoCo warnings during window collection.
 - No held-out setting is among the training settings.
 - `examples/reproduce_baselines.py` recomputes every baseline value in the paper.
 
+- `collection/checks/analyze_checks.py` writes the figures below to `data/checks/summary.json`.
+- Median distance of visited states from nominal training states (mean distance to the 10 nearest, in standard deviations per dimension):
+
+| Task | nominal | jitter 0.1 | jitter 0.3 | changed physics | harmful changes |
+|---|---|---|---|---|---|
+| Humanoid | 0.14 | 0.26 | 0.81 | 0.84 | 1.18 |
+| Walker2d | 0.23 | 0.27 | 0.35 | 0.39 | 0.47 |
+| HalfCheetah | 0.00 | 0.20 | 0.64 | 0.56 | 0.94 |
+| Ant | 0.46 | 0.55 | 1.14 | 0.57 | 1.16 |
+
 ## Known pitfalls
-- **Humanoid-v4 reveals its mass** through `cinert` and `cfrc_ext` (observation entries 45–184 and 292–375). In the windows these are divided by the mass factor. `shiftprobe.replay.remove_humanoid_mass` does this for new data. The sweeps in `data/failure_maps/` used the original observation.
-- **Ant-v4 ends episodes by torso height**, which causes most of its failures under reduced gravity.
+- **HalfCheetah repeats itself.** In six of ten agents, 65-74% of the held-out nominal windows equal a training window to within 1e-4, probably because the agent settles into one gait. Thresholds set on them are probably too low, so false alarms may be overstated.
+- **Humanoid-v4 reveals its mass** through `cinert` and `cfrc_ext` (observation entries 45–184 and 292–375). In the windows these are divided by the mass factor. `shiftprobe.replay.remove_humanoid_mass` does this for new data. The correction is applied when windows are stored. The agents always acted on the original observation, so the failure maps and the harmful labels refer to it. At a fixed state, corrected `cinert` does not depend on mass, friction or gravity; contact forces still respond to the physics.
+- **Ant-v4 ends episodes by torso height**, which causes most of its failures under reduced gravity. Of 88 harmful agent-setting pairs, 59 stay harmful without the rule (`ant_returns_without_rule` in `data/checks/`, four episodes per setting). No baseline meets the target under either label.
 
 ## Limits
 - One algorithm, four simulated locomotion tasks, three physical factors scaled globally.

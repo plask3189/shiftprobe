@@ -1,8 +1,11 @@
 cff-version: 1.2.0
 message: If you use ShiftProbe, please cite it.
-title: "ShiftProbe: A Dataset and Toolkit for Telling Changed Dynamics from Unfamiliar States in Reinforcement Learning"
-version: 0.1.0
+title: "ShiftProbe: A Dataset of Matched Windows for Telling Changed Physics from Unfamiliar States in Reinforcement Learning"
+version: 0.2.0
 authors:
   - family-names: Plas
     given-names: Kate
+    affiliation: University of Cincinnati
+  - family-names: Zhan
+    given-names: Justin
     affiliation: University of Cincinnati

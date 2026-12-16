@@ -16,7 +16,7 @@ td:first-child,th:first-child{text-align:left}summary{cursor:pointer;font-size:1
 button{font:inherit;font-size:14px;padding:3px 12px}
 </style></head><body>
 <h1>ShiftProbe demo</h1>
-<p>A robot's predictions start to fail. Has the physics changed, or is the robot only somewhere unfamiliar? Watch the difference, then see how 16 detectors cope with it.</p>
+<p>A robot's predictions start to fail. Has the physics changed, or is the robot only somewhere unfamiliar? Watch the difference, then see how 18 detectors cope with it.</p>
 <h2>1. What the robots do</h2>
 <p>The same robot, from the same starting position, three ways. In the middle its movements are jittered, so it ends up in unfamiliar positions, but the physics is normal. On the right the physics itself has changed. A good detector should raise an alarm only for the one on the right.</p>
 <div class="row"><label>Robot <select id="ft"></select></label><label>Changed physics <select id="ff"><option value="mass">38% heavier body</option><option value="friction">38% more friction</option><option value="gravity">38% stronger gravity</option></select></label><button id="pp">Pause</button></div>
@@ -25,8 +25,9 @@ button{font:inherit;font-size:14px;padding:3px 12px}
 <p id="fs" style="margin-top:10px"></p>
 <p class="mut">Real runs of published agents in real time, five seconds long. The benchmark stops an episode when the robot leaves its healthy range; here the simulation carries on so you can see what happens. HalfCheetah has no such rule.</p>
 <h2>2. Catching harmful changes against false alarms</h2>
-<p>Set how often an alarm may fire under normal physics in familiar states. Each mark is one detector, the median of ten agents. The grey corner is the target: at most 10% false alarms and at least 90% of harmful changes caught.</p>
-<div class="row"><label>Alarm rate on familiar, normal data: <input type="range" id="rate" min="0" max="9" value="3"> <b id="rv"></b></label></div>
+<p>Set how often an alarm may fire under normal physics in familiar states. Each mark is one detector, the median of ten agents. The grey corner is the target: at most 10% false alarms, at both jitter strengths, and at least 90% of harmful changes caught.</p>
+<p>The learned detectors saw strong jitter in training, labeled as normal. They never saw mild jitter. Switch between the two to see whether a quiet detector ignores unfamiliar states or only the jitter it knows.</p>
+<div class="row"><label>Alarm rate on familiar, normal data: <input type="range" id="rate" min="0" max="9" value="3"> <b id="rv"></b></label><label>False alarms under <select id="jit"><option value="2">both, the higher rate</option><option value="0">strong jitter (seen in training)</option><option value="1">mild jitter (never seen)</option></select></label></div>
 <div class="key" id="key"></div><div id="plots"></div>
 <details><summary>Show the numbers</summary><div class="wrap" id="tab"></div></details>
 <h2>3. The same moments under different physics</h2>
@@ -40,9 +41,11 @@ button{font:inherit;font-size:14px;padding:3px 12px}
 const D=/*DATA*/null,$=i=>document.getElementById(i),T=Object.keys(D.curves);
 const col=b=>({raw:'#257de0',latent:'#00b894',residual:'#f47230'})[D.info[b][0].split(' ')[0]];
 const pct=v=>Math.round(v*100)+'%',tip=$('tip');
-const nm=b=>D.info[b][0]+' input, '+D.info[b][1]+(D.info[b][2]?', '+D.info[b][2]:'');
-$('key').innerHTML=[['#257de0','raw input'],['#00b894','latent-transition input'],['#f47230','residual input']].map(k=>`<span><i class="sw" style="background:${k[0]}"></i>${k[1]}</span>`).join('')+'<span>● same setting</span><span>■ similar effect</span><span>▲ remedy</span><span>○ □ order-aware</span>';
+const simple=b=>D.info[b][1]=='not learned',nm=b=>simple(b)?D.info[b][2]+' (not learned)':D.info[b][0]+' input, '+D.info[b][1]+(D.info[b][2]?', '+D.info[b][2]:'');
+const pt=(t,b)=>{const p=D.curves[t][b][+$('rate').value],j=+$('jit').value;return[j==2?Math.max(p[0],p[1]):p[j],p[2]]};
+$('key').innerHTML=[['#257de0','raw input'],['#00b894','latent-transition input'],['#f47230','residual input']].map(k=>`<span><i class="sw" style="background:${k[0]}"></i>${k[1]}</span>`).join('')+'<span>● same setting</span><span>■ similar effect</span><span>▲ remedy</span><span>○ □ order-aware</span><span>✕ not learned</span>';
 function mark(b,x,y){const c=col(b),v=D.info[b][2],h=v=='order-aware',a=`fill="${h?'#fff':c}" stroke="${h?c:'#fff'}" stroke-width="${h?2:1}" data-b="${b}"`;
+ if(simple(b))return`<path d="M${x-5} ${y-5}L${x+5} ${y+5}M${x+5} ${y-5}L${x-5} ${y+5}" stroke="#191919" stroke-width="2.5" data-b="${b}"/>`;
  if(v&&!h)return`<path d="M${x} ${y-6}L${x+6} ${y+5}L${x-6} ${y+5}Z" ${a}/>`;
  return D.info[b][1]=='same setting'?`<circle cx="${x}" cy="${y}" r="5" ${a}/>`:`<rect x="${x-4.5}" y="${y-4.5}" width="9" height="9" ${a}/>`}
 function plots(){const i=+$('rate').value;$('rv').textContent=(D.rates[i]*100)+'%';
@@ -50,10 +53,10 @@ function plots(){const i=+$('rate').value;$('rv').textContent=(D.rates[i]*100)+'
  $('plots').innerHTML=T.map(t=>{let s=`<svg viewBox="0 0 250 232" data-t="${t}" role="img" aria-label="${t}: harmful changes caught against false alarms"><text class="t" x="44" y="16">${t}</text><rect x="${X(0)}" y="${Y(1)}" width="19" height="16" fill="#dcdcd8"/>`;
  for(const v of[0,.5,1])s+=`<path d="M${X(0)} ${Y(v)}H${X(1)}M${X(v)} ${Y(0)}V${Y(1)}" stroke="#e6e6e6"/><text x="38" y="${Y(v)+4}" text-anchor="end">${pct(v)}</text><text x="${X(v)}" y="206" text-anchor="middle">${pct(v)}</text>`;
  s+=`<text x="139" y="224" text-anchor="middle">false alarms, unfamiliar states</text><text transform="translate(9 110) rotate(-90)" text-anchor="middle">harmful changes caught</text>`;
- for(const b in D.curves[t]){const p=D.curves[t][b][i];s+=mark(b,X(p[0]),Y(p[1]))}return s+'</svg>'}).join('');
- $('tab').innerHTML='<table><tr><th>Detector</th>'+T.map(t=>`<th>${t}<br>false alarms / caught</th>`).join('')+'</tr>'+Object.keys(D.info).map(b=>`<tr><td>${nm(b)}</td>`+T.map(t=>{const p=D.curves[t][b][i];return`<td>${pct(p[0])} / ${pct(p[1])}</td>`}).join('')+'</tr>').join('')+'</table>'}
+ for(const b in D.curves[t]){const p=pt(t,b);s+=mark(b,X(p[0]),Y(p[1]))}return s+'</svg>'}).join('');
+ $('tab').innerHTML='<table><tr><th>Detector</th>'+T.map(t=>`<th>${t}<br>false alarms / caught</th>`).join('')+'</tr>'+Object.keys(D.info).map(b=>`<tr><td>${nm(b)}</td>`+T.map(t=>{const p=pt(t,b);return`<td>${pct(p[0])} / ${pct(p[1])}</td>`}).join('')+'</tr>').join('')+'</table>'}
 $('plots').onmousemove=e=>{const b=e.target.dataset&&e.target.dataset.b;if(!b){tip.style.display='none';return}
- const p=D.curves[e.target.closest('svg').dataset.t][b][+$('rate').value];tip.textContent=`${nm(b)}: ${pct(p[0])} false alarms, ${pct(p[1])} caught`;
+ const p=pt(e.target.closest('svg').dataset.t,b);tip.textContent=`${nm(b)}: ${pct(p[0])} false alarms, ${pct(p[1])} caught`;
  tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=e.clientY+14+'px'};
 $('plots').onmouseleave=()=>tip.style.display='none';
 const label=n=>n.split(',').map(p=>{const[f,l]=p.split('=');return f+' ×'+l}).join(', ');
@@ -66,7 +69,7 @@ function strip(){const t=$('task').value,M=D.matched[t],k=+$('set').value,S=M[$(
  const st=mx>8?5:mx>3?1:.5;for(let v=0;v<=mx;v+=st)s+=`<text x="${X(v)}" y="284" text-anchor="middle">${v}</text>`;
  $('strip').innerHTML=s+'<text x="450" y="302" text-anchor="middle">detector score, in multiples of the alarm threshold</text></svg>'}
 function sets(){const k=$('set').value;$('set').innerHTML=D.matched[$('task').value].names.map((n,i)=>i?`<option value="${i}">${label(n)}</option>`:'').join('');if(k)$('set').value=k;strip()}
-$('task').innerHTML=T.map(t=>`<option>${t}</option>`).join('');$('rate').oninput=plots;$('task').onchange=sets;$('set').onchange=$('enc').onchange=strip;
+$('task').innerHTML=T.map(t=>`<option>${t}</option>`).join('');$('rate').oninput=$('jit').onchange=plots;$('task').onchange=sets;$('set').onchange=$('enc').onchange=strip;
 const F=D.film,FN={mass:'a 38% heavier body',friction:'38% more friction',gravity:'gravity 38% stronger'};let play=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 function film(){const t=$('ft').value,f=$('ff').value,I=F[t],say=(n,x)=>x.seconds_to_end===null?`${n}, it covers ${x.metres} m in five seconds`:`${n}, it leaves its healthy range after ${x.seconds_to_end} s`;
  $('fl').textContent=FN[f];$('film').src=`media/${t}_${f}.${play?'gif':'jpg'}`;$('pp').textContent=play?'Pause':'Play';

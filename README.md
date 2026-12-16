@@ -15,10 +15,10 @@ python examples/quickstart.py
 
 ```
 StateDistance
-  Walker2d    matched_detection 0.50  mild_sensitivity 0.54  false_alarms 0.06  harmful_detection 0.15
+  Walker2d    matched_detection 0.50  mild_sensitivity 0.54  false_alarms_seen 0.06  false_alarms_unseen 0.14  harmful_detection 0.15
 
 LinearResidual
-  Walker2d    matched_detection 0.56  mild_sensitivity 0.64  false_alarms 0.11  harmful_detection 0.34
+  Walker2d    matched_detection 0.56  mild_sensitivity 0.64  false_alarms_seen 0.11  false_alarms_unseen 0.14  harmful_detection 0.34
 ```
 
 ## Test your own detector
@@ -44,10 +44,13 @@ print(sp.evaluate(agent, MyDetector()))
 |---|---|---|
 | `matched_detection` | With identical states and actions, does it notice the physics? (AUROC, 0.5 is chance) | higher |
 | `mild_sensitivity` | Does it notice the mildest held-out changes in natural rollouts? (AUROC) | higher |
-| `false_alarms` | How often does it fire in unfamiliar states under normal physics? | lower |
+| `false_alarms_seen` | How often does it fire in unfamiliar states under normal physics? Jitter 0.3, which is also in the training windows, labeled as normal | lower |
+| `false_alarms_unseen` | The same at jitter 0.1, which is never in the training windows | lower |
 | `harmful_detection` | How often does it fire under changes that halve the agent's return? | higher |
 
-Alarms use a threshold that 5% of held-out nominal windows exceed. Report the median over the ten agents of each task, and do not pool tasks. **Target:** at most 10% false alarms with at least 90% harmful detection.
+Alarms use a threshold that 5% of held-out nominal windows exceed. Report the median over the ten agents of each task, and do not pool tasks. **Target:** at most 10% false alarms at both jitter levels with at least 90% harmful detection (`sp.meets_target`). None of the 18 baselines meets it in any task.
+
+Version 0.1.0 counted false alarms at jitter 0.3 only. Detectors trained on these windows have already seen that jitter labeled as normal, so one baseline appeared to meet the target in Humanoid. At jitter 0.1 the same baseline has 35% false alarms.
 
 Rules: fit on `agent.train` only, and do not tune on held-out windows.
 
@@ -57,7 +60,7 @@ The full download (3 GB) is being archived; its link and DOI will be added here.
 
 ```bash
 python examples/quickstart.py data/windows     # every agent
-python examples/reproduce_baselines.py         # the 16 baselines of the paper
+python examples/reproduce_baselines.py         # the 16 learned baselines and two simple scores
 (cd data && shasum -a 256 -c SHA256SUMS)       # check the download
 ```
 
@@ -65,6 +68,7 @@ python examples/reproduce_baselines.py         # the 16 baselines of the paper
 |---|---|---|
 | `data/windows/` | training, held-out and matched windows, two files per agent | 1.4 GB |
 | `data/baselines/` | embeddings of the baselines, with per-agent and summary results | 0.8 GB |
+| `data/checks/` | simple scores, Ant returns without the torso-height rule, and data checks | 1 MB |
 | `data/alarms/` | encoded windows of the online alarm study (no raw states) | 0.7 GB |
 | `data/probes/` | scores of 3,427,012 one-step matched probes | 75 MB |
 | `data/failure_maps/` | 141,100 evaluation episodes and the failure thresholds | 13 MB |
@@ -98,6 +102,7 @@ Recorded runs of the robots, then the stored baseline results. It also opens loc
 cd collection
 python exp3_context/collect.py --smoke --workers 2    # small check
 python exp3_context/collect.py --workers 6 --resume   # all windows
+python checks/run_checks.py --workers 6               # simple scores and checks, from the windows in data/
 ```
 
 ## Licenses
