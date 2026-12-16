@@ -12,20 +12,29 @@ svg{width:100%;height:auto;display:block}svg text{font:11px system-ui,sans-serif
 #tip{position:fixed;pointer-events:none;background:#191919;color:#fff;font-size:13px;padding:6px 9px;border-radius:4px;display:none;max-width:260px}
 .wrap{overflow-x:auto}table{border-collapse:collapse;font-size:13px}td,th{padding:4px 10px;text-align:right;border-bottom:1px solid #e6e6e6}
 td:first-child,th:first-child{text-align:left}summary{cursor:pointer;font-size:14px;margin-top:12px}
+#film{width:100%;max-width:780px;display:block;background:#eee;aspect-ratio:780/256}.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:780px;font-size:14px;margin:10px 0 6px}.cols b{display:block}
+button{font:inherit;font-size:14px;padding:3px 12px}
 </style></head><body>
 <h1>ShiftProbe demo</h1>
-<p>A robot's predictions start to fail. Has the physics changed, or is the robot only somewhere unfamiliar? These are the stored results of 16 baseline detectors on that question.</p>
-<h2>1. Catching harmful changes against false alarms</h2>
+<p>A robot's predictions start to fail. Has the physics changed, or is the robot only somewhere unfamiliar? Watch the difference, then see how 16 detectors cope with it.</p>
+<h2>1. What the robots do</h2>
+<p>The same robot, from the same starting position, three ways. In the middle its movements are jittered, so it ends up in unfamiliar positions, but the physics is normal. On the right the physics itself has changed. A good detector should raise an alarm only for the one on the right.</p>
+<div class="row"><label>Robot <select id="ft"></select></label><label>Changed physics <select id="ff"><option value="mass">38% heavier body</option><option value="friction">38% more friction</option><option value="gravity">38% stronger gravity</option></select></label><button id="pp">Pause</button></div>
+<div class="cols"><span><b>Normal</b>normal physics</span><span><b>Unfamiliar</b>jittered, normal physics</span><span><b>Changed</b><i id="fl" style="font-style:normal"></i></span></div>
+<img id="film" alt="">
+<p id="fs" style="margin-top:10px"></p>
+<p class="mut">Real runs of published agents in real time, five seconds long. The benchmark stops an episode when the robot leaves its healthy range; here the simulation carries on so you can see what happens. HalfCheetah has no such rule.</p>
+<h2>2. Catching harmful changes against false alarms</h2>
 <p>Set how often an alarm may fire under normal physics in familiar states. Each mark is one detector, the median of ten agents. The grey corner is the target: at most 10% false alarms and at least 90% of harmful changes caught.</p>
 <div class="row"><label>Alarm rate on familiar, normal data: <input type="range" id="rate" min="0" max="9" value="3"> <b id="rv"></b></label></div>
 <div class="key" id="key"></div><div id="plots"></div>
 <details><summary>Show the numbers</summary><div class="wrap" id="tab"></div></details>
-<h2>2. The same moments under different physics</h2>
+<h2>3. The same moments under different physics</h2>
 <p>Each pair of dots is one 20-step window, replayed from identical states and actions. Grey is normal physics, blue is the physics you choose. Only the physics differs, so a detector that separates the two has noticed the dynamics.</p>
 <div class="row"><label>Robot <select id="task"></select></label><label>Physics <select id="set"></select></label>
 <label>Detector <select id="enc"><option value="C">residual input, same setting</option><option value="D">residual input, similar effect</option><option value="A">raw input, same setting</option></select></label></div>
 <p id="say"></p><div id="strip"></div>
-<p class="mut">One agent per robot (seed 0). Scores are divided by the 5% alarm threshold, so an alarm fires to the right of 1. This page shows stored results and runs no simulation.</p>
+<p class="mut">One agent per robot (seed 0). Scores are divided by the 5% alarm threshold, so an alarm fires to the right of 1. This page shows recorded runs and stored results; it runs no simulation.</p>
 <div id="tip"></div>
 <script>
 const D=/*DATA*/null,$=i=>document.getElementById(i),T=Object.keys(D.curves);
@@ -58,5 +67,11 @@ function strip(){const t=$('task').value,M=D.matched[t],k=+$('set').value,S=M[$(
  $('strip').innerHTML=s+'<text x="450" y="302" text-anchor="middle">detector score, in multiples of the alarm threshold</text></svg>'}
 function sets(){const k=$('set').value;$('set').innerHTML=D.matched[$('task').value].names.map((n,i)=>i?`<option value="${i}">${label(n)}</option>`:'').join('');if(k)$('set').value=k;strip()}
 $('task').innerHTML=T.map(t=>`<option>${t}</option>`).join('');$('rate').oninput=plots;$('task').onchange=sets;$('set').onchange=$('enc').onchange=strip;
+const F=D.film,FN={mass:'a 38% heavier body',friction:'38% more friction',gravity:'gravity 38% stronger'};let play=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function film(){const t=$('ft').value,f=$('ff').value,I=F[t],say=(n,x)=>x.seconds_to_end===null?`${n}, it covers ${x.metres} m in five seconds`:`${n}, it leaves its healthy range after ${x.seconds_to_end} s`;
+ $('fl').textContent=FN[f];$('film').src=`media/${t}_${f}.${play?'gif':'jpg'}`;$('pp').textContent=play?'Pause':'Play';
+ $('film').alt=`${t} under normal physics, with jittered movements, and with ${FN[f]}`;
+ $('fs').textContent=say('Under normal physics',I.normal)+'. '+say('With jittered movements',I.noise)+'. '+say('With '+FN[f],I[f])+'.'}
+$('ft').innerHTML=T.map(t=>`<option>${t}</option>`).join('');$('ft').onchange=$('ff').onchange=film;$('pp').onclick=()=>{play=!play;film()};film();
 plots();sets();$('set').value=D.matched[T[0]].names.indexOf('mass=1.38');strip();
 </script></body></html>

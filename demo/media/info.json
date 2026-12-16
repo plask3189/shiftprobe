@@ -1,0 +1,114 @@
+{
+ "Humanoid": {
+  "agent": 0,
+  "normal": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 23.0
+  },
+  "noise": {
+   "seconds_to_end": 3.63,
+   "steps_to_end": 242,
+   "metres": 17.7
+  },
+  "mass": {
+   "seconds_to_end": 0.48,
+   "steps_to_end": 32,
+   "metres": 1.3
+  },
+  "friction": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 22.3
+  },
+  "gravity": {
+   "seconds_to_end": 0.75,
+   "steps_to_end": 50,
+   "metres": 3.2
+  }
+ },
+ "Walker2d": {
+  "agent": 10,
+  "normal": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 33.8
+  },
+  "noise": {
+   "seconds_to_end": 2.08,
+   "steps_to_end": 260,
+   "metres": 10.4
+  },
+  "mass": {
+   "seconds_to_end": 1.42,
+   "steps_to_end": 177,
+   "metres": 8.4
+  },
+  "friction": {
+   "seconds_to_end": 1.74,
+   "steps_to_end": 217,
+   "metres": 7.1
+  },
+  "gravity": {
+   "seconds_to_end": 0.76,
+   "steps_to_end": 95,
+   "metres": 3.4
+  }
+ },
+ "HalfCheetah": {
+  "agent": 0,
+  "normal": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 41.8
+  },
+  "noise": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 22.9
+  },
+  "mass": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 22.1
+  },
+  "friction": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 42.6
+  },
+  "gravity": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 22.4
+  }
+ },
+ "Ant": {
+  "agent": 0,
+  "normal": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 32.2
+  },
+  "noise": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 22.3
+  },
+  "mass": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 32.2
+  },
+  "friction": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 26.1
+  },
+  "gravity": {
+   "seconds_to_end": null,
+   "steps_to_end": null,
+   "metres": 29.2
+  }
+ }
+}

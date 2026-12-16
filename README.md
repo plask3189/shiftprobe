@@ -84,7 +84,11 @@ python examples/make_matched_windows.py HalfCheetah-v4
 
 https://plask3189.github.io/shiftprobe/demo/
 
-One self-contained page of stored results; it also opens locally from `demo/index.html`.
+Recorded runs of the robots, then the stored baseline results. It also opens locally from `demo/index.html`.
+
+![Humanoid under normal physics, with jittered movements, and with a 38% heavier body](demo/media/Humanoid_mass.gif)
+
+*Left: normal. Middle: jittered movements, normal physics. Right: body 38% heavier.*
 
 ## Regenerate the data
 
