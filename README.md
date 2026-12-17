@@ -65,7 +65,7 @@ Rules: fit on `agent.train` only, and do not tune on held-out windows.
 
 ## Full data
 
-The full download (3 GB) is being archived; its link and DOI will be added here. Unpack it so that `data/windows/` sits beside this file, then:
+The full data (3 GB) is attached to the GitHub release [v0.2.0](https://github.com/plask3189/shiftprobe/releases/tag/v0.2.0). Download the `.tar` files and `SHA256SUMS`, unpack the `.tar` files here, so that `data/windows/` sits beside this file, and put `SHA256SUMS` in `data/`. Then:
 
 ```bash
 python examples/quickstart.py data/windows     # every agent
