@@ -11,14 +11,14 @@ To separate two causes of prediction error in learned controllers: changed dynam
   - Held out: ×0.58, 0.72, 0.85, 1.18, 1.38, 1.75 (interpolation) and ×0.4, 2.5 (extrapolation) for each factor; six changes of two factors at once, at ×0.75 and ×1.25.
 - **Windows.** 20 consecutive steps cut at random from rollouts. Episodes that end sooner give no window, so a few settings have fewer windows for some agents.
 - **Matched windows.** 40 nominal windows per agent. The simulator state before each step was restored under other physics and the recorded action applied for one step. Steps are replayed independently: a matched window is not a continuous trajectory under the changed physics.
-- **Action-noise (novelty) windows.** Nominal physics with Gaussian action noise, sd 0.1 or 0.3 of the action range. **Action noise 0.3 is also in the training windows, with setting 0 (nominal); action noise 0.1 is only in the held-out windows.** Report false alarms at both.
+- **Action-noise (novelty) windows.** Nominal physics with Gaussian action noise, sd 0.1 or 0.3 of the maximum action magnitude (half the action range). **Action noise 0.3 is also in the training windows, with setting 0 (nominal); action noise 0.1 is only in the held-out windows.** Report false alarms at both.
 
 ## Fields of `data/windows/Gym-<task>-v4+<seed>.{train,heldout}.npz`
 | Field | Meaning |
 |---|---|
 | `s`, `a`, `s2` | state, action, next state: (windows, 20, dim), float32 |
 | `setting` | index into `names` and `settings`; 0 is nominal |
-| `noise` | sd of the action noise as a share of the action range |
+| `noise` | sd of the action noise as a share of the maximum action magnitude (half the action range) |
 | `episode`, `first` | source episode and first step of the window; noise episodes are offset by 1000 or 2000 |
 | `matched_s`, `matched_a` | start states and actions of the matched windows (held-out file) |
 | `matched_s2`, `matched_setting` | next states per setting: (31, windows, 20, dim); entry 0 is nominal (held-out file) |

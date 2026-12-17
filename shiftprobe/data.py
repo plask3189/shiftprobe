@@ -28,7 +28,7 @@ def load(task, seed, data_dir=None):
 
     train, heldout   s, a, s2     (windows, 20, dim) float32
                      setting      index into .names; 0 is nominal physics
-                     noise        sd of the action noise, as a share of the action range
+                     noise        sd of the action noise, as a share of the maximum action magnitude
                      episode      source episode, for splitting without leakage
     matched          s, a         (windows, 20, dim), the same for every setting
                      s2           (settings, windows, 20, dim); s2[0] is nominal physics
