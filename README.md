@@ -1,8 +1,17 @@
 # ShiftProbe
 
-When a robot's predictions start to fail, has the physics changed, or is the robot only somewhere unfamiliar? ShiftProbe tests whether a detector can tell the two apart.
+When a robot's predictions start to fail, have the dynamics changed, or is the robot only in an unfamiliar state? ShiftProbe tests whether a detector can tell the two apart.
 
-It holds 118,005 twenty-step windows from 40 published reinforcement learning agents (Humanoid, Walker2d, HalfCheetah, Ant) under 55 physics settings, plus 49,600 **matched windows**: the same states and actions replayed under different physics, so that only the dynamics differ.
+It holds 118,005 twenty-step windows from 40 published reinforcement learning agents (Humanoid, Walker2d, HalfCheetah, Ant) under 55 dynamics settings (25 for training, 30 held out), plus 49,600 **matched windows**: the same states and actions replayed under different dynamics settings, so that only the dynamics differ.
+
+| Condition | Dynamics | Purpose | Training windows | Held-out windows |
+|---|---|---|---|---|
+| Nominal | unmodified | reference behavior | 4,800 | 3,200 |
+| Action noise | unmodified | unfamiliar states (a negative control) | 2,400 | 3,200 |
+| Perturbed | mass, friction or gravity scaled | dynamics-change detection | 57,172 | 47,233 |
+| Matched | both, from the same states and actions | isolate the dynamics | none | 49,600 |
+
+The code and file names say *physics* for the dynamics setting.
 
 ## Quick start
 
@@ -44,13 +53,13 @@ print(sp.evaluate(agent, MyDetector()))
 |---|---|---|
 | `matched_detection` | With identical states and actions, does it notice the physics? (AUROC, 0.5 is chance) | higher |
 | `mild_sensitivity` | Does it notice the mildest held-out changes in natural rollouts? (AUROC) | higher |
-| `false_alarms_seen` | How often does it fire in unfamiliar states under normal physics? Jitter 0.3, which is also in the training windows, labeled as normal | lower |
-| `false_alarms_unseen` | The same at jitter 0.1, which is never in the training windows | lower |
+| `false_alarms_seen` | How often does it fire in unfamiliar states under normal physics? Action noise 0.3, which is also in the training windows, labeled as nominal | lower |
+| `false_alarms_unseen` | The same at action noise 0.1, which is never in the training windows | lower |
 | `harmful_detection` | How often does it fire under changes that halve the agent's return? | higher |
 
-Alarms use a threshold that 5% of held-out nominal windows exceed. Report the median over the ten agents of each task, and do not pool tasks. **Target:** at most 10% false alarms at both jitter levels with at least 90% harmful detection (`sp.meets_target`). None of the 18 baselines meets it in any task.
+Alarms use a threshold that 5% of held-out nominal windows exceed. Report the median over the ten agents of each task, and do not pool tasks. **Target:** at most 10% false alarms at both noise levels with at least 90% harmful detection (`sp.meets_target`). None of the 18 baselines meets it in any task.
 
-Version 0.1.0 counted false alarms at jitter 0.3 only. Detectors trained on these windows have already seen that jitter labeled as normal, so one baseline appeared to meet the target in Humanoid. At jitter 0.1 the same baseline has 35% false alarms.
+Version 0.1.0 counted false alarms at action noise 0.3 only. Detectors trained on these windows have already seen that noise labeled as nominal, so one baseline appeared to meet the target in Humanoid. At action noise 0.1 the same baseline has 35% false alarms.
 
 Rules: fit on `agent.train` only, and do not tune on held-out windows.
 
@@ -90,9 +99,9 @@ https://plask3189.github.io/shiftprobe/demo/
 
 Recorded runs of the robots, then the stored baseline results. It also opens locally from `demo/index.html`.
 
-![Humanoid under normal physics, with jittered movements, and with a 38% heavier body](demo/media/Humanoid_mass.gif)
+![Humanoid under nominal dynamics, with action noise, and with a 38% heavier body](demo/media/Humanoid_mass.gif)
 
-*Left: normal. Middle: jittered movements, normal physics. Right: body 38% heavier.*
+*Left: nominal. Middle: action noise, unmodified dynamics. Right: body 38% heavier.*
 
 ## Regenerate the data
 

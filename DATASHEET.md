@@ -4,13 +4,14 @@
 To separate two causes of prediction error in learned controllers: changed dynamics and unfamiliar states.
 
 ## How it was made
-- **Agents.** 40 DR.Q agents released by their authors, ten each for Ant-v4, HalfCheetah-v4, Humanoid-v4 and Walker2d-v4 (seeds 0, 10, ..., 90), from https://huggingface.co/dmux/DR.Q at revision `d31f529`. Weights are frozen.
+- **Size.** 118,005 windows: 64,372 for training (25 settings) and 53,633 held out (30 other settings, nominal and action noise). 49,600 matched windows. 55 dynamics settings, 40 agents.
+- **Agents.** 40 DR.Q agents released by their authors, ten each for Ant-v4, HalfCheetah-v4, Humanoid-v4 and Walker2d-v4 (seeds 0, 10, ..., 90), from the Hugging Face repository https://huggingface.co/dmux/DR.Q at revision `d31f529b9eef3999f353498a9cb66c35eb8021b2` (model card: MIT license; checked 17 December 2026). Weights are frozen.
 - **Physics.** Body mass (with inertia), sliding friction of all geoms, and gravity, as multiples of nominal.
   - Training: nominal; ×0.5, 0.65, 0.8, 0.9, 1.1, 1.25, 1.5, 2.0 for each factor.
   - Held out: ×0.58, 0.72, 0.85, 1.18, 1.38, 1.75 (interpolation) and ×0.4, 2.5 (extrapolation) for each factor; six changes of two factors at once, at ×0.75 and ×1.25.
 - **Windows.** 20 consecutive steps cut at random from rollouts. Episodes that end sooner give no window, so a few settings have fewer windows for some agents.
 - **Matched windows.** 40 nominal windows per agent. The simulator state before each step was restored under other physics and the recorded action applied for one step. Steps are replayed independently: a matched window is not a continuous trajectory under the changed physics.
-- **Novelty windows.** Nominal physics with Gaussian action noise, sd 0.1 or 0.3 of the action range. **Jitter 0.3 is also in the training windows, with setting 0 (nominal); jitter 0.1 is only in the held-out windows.** Report false alarms at both.
+- **Action-noise (novelty) windows.** Nominal physics with Gaussian action noise, sd 0.1 or 0.3 of the action range. **Action noise 0.3 is also in the training windows, with setting 0 (nominal); action noise 0.1 is only in the held-out windows.** Report false alarms at both.
 
 ## Fields of `data/windows/Gym-<task>-v4+<seed>.{train,heldout}.npz`
 | Field | Meaning |
@@ -41,7 +42,7 @@ A, B: raw transitions. C, D: residuals. E, F: latent transitions. The first of e
 - `collection/checks/analyze_checks.py` writes the figures below to `data/checks/summary.json`.
 - Median distance of visited states from nominal training states (mean distance to the 10 nearest, in standard deviations per dimension):
 
-| Task | nominal | jitter 0.1 | jitter 0.3 | changed physics | harmful changes |
+| Task | nominal | action noise 0.1 | action noise 0.3 | all perturbed settings | performance-degrading settings |
 |---|---|---|---|---|---|
 | Humanoid | 0.14 | 0.26 | 0.81 | 0.84 | 1.18 |
 | Walker2d | 0.23 | 0.27 | 0.35 | 0.39 | 0.47 |

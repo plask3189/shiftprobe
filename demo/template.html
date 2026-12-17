@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShiftProbe demo</title>
+<title>ShiftProbe demo</title><link rel="icon" href="data:,">
 <style>
 body{font:16px/1.5 system-ui,sans-serif;color:#191919;background:#fff;max-width:1080px;margin:0 auto;padding:28px 20px}
 h1{font-size:28px;margin:0 0 6px}h2{font-size:20px;margin:40px 0 4px}p{max-width:72ch;margin:6px 0 12px}
@@ -16,24 +16,24 @@ td:first-child,th:first-child{text-align:left}summary{cursor:pointer;font-size:1
 button{font:inherit;font-size:14px;padding:3px 12px}
 </style></head><body>
 <h1>ShiftProbe demo</h1>
-<p>A robot's predictions start to fail. Has the physics changed, or is the robot only somewhere unfamiliar? Watch the difference, then see how 18 detectors cope with it.</p>
+<p>A robot's predictions start to fail. Have the dynamics changed, for example because the body is heavier, or is the robot only in an unfamiliar state? Watch the difference, then compare 18 detectors.</p>
 <h2>1. What the robots do</h2>
-<p>The same robot, from the same starting position, three ways. In the middle its movements are jittered, so it ends up in unfamiliar positions, but the physics is normal. On the right the physics itself has changed. A good detector should raise an alarm only for the one on the right.</p>
-<div class="row"><label>Robot <select id="ft"></select></label><label>Changed physics <select id="ff"><option value="mass">38% heavier body</option><option value="friction">38% more friction</option><option value="gravity">38% stronger gravity</option></select></label><button id="pp">Pause</button></div>
-<div class="cols"><span><b>Normal</b>normal physics</span><span><b>Unfamiliar</b>jittered, normal physics</span><span><b>Changed</b><i id="fl" style="font-style:normal"></i></span></div>
+<p>The same robot, from the same starting position, three ways. In the middle, noise is added to its actions, so it reaches unfamiliar states, but the dynamics are unmodified. On the right, the dynamics themselves have changed. A good detector should raise an alarm only for the one on the right.</p>
+<div class="row"><label>Robot <select id="ft"></select> </label> <label>Dynamics shift <select id="ff"><option value="mass">38% heavier body</option><option value="friction">38% more friction</option><option value="gravity">38% stronger gravity</option></select></label><button id="pp">Pause</button></div>
+<div class="cols"><span><b>Nominal:</b> unmodified dynamics</span> <span><b>Action noise:</b> unmodified dynamics, unfamiliar states</span> <span><b>Dynamics shift:</b> <i id="fl" style="font-style:normal"></i></span></div>
 <img id="film" alt="">
 <p id="fs" style="margin-top:10px"></p>
 <p class="mut">Real runs of published agents in real time, five seconds long. The benchmark stops an episode when the robot leaves its healthy range; here the simulation carries on so you can see what happens. HalfCheetah has no such rule.</p>
-<h2>2. Catching harmful changes against false alarms</h2>
-<p>Set how often an alarm may fire under normal physics in familiar states. Each mark is one detector, the median of ten agents. The grey corner is the target: at most 10% false alarms, at both jitter strengths, and at least 90% of harmful changes caught.</p>
-<p>The learned detectors saw strong jitter in training, labeled as normal. They never saw mild jitter. Switch between the two to see whether a quiet detector ignores unfamiliar states or only the jitter it knows.</p>
-<div class="row"><label>Alarm rate on familiar, normal data: <input type="range" id="rate" min="0" max="9" value="3"> <b id="rv"></b></label><label>False alarms under <select id="jit"><option value="2">both, the higher rate</option><option value="0">strong jitter (seen in training)</option><option value="1">mild jitter (never seen)</option></select></label></div>
+<h2>2. Harmful detection against false alarms</h2>
+<p>Set how often an alarm may fire under nominal dynamics without action noise. Each mark is one detector, the median of ten agents. The grey upper-left corner is the target: at most 10% false alarms at both noise levels and at least 90% harmful detection, the share of windows that raise an alarm when the shift cuts the agent's return below half of nominal.</p>
+<p>The learned detectors saw action noise of 0.3 in training, labeled as nominal. They never saw noise of 0.1. Switch between the two to see whether a detector ignores unfamiliar states or only the noise it knows.</p>
+<div class="row"><label>Alarm rate under nominal dynamics: <input type="range" id="rate" min="0" max="9" value="3"> <b id="rv"></b> </label> <label>False alarms at <select id="jit"><option value="2">both noise levels, the higher rate</option><option value="0">noise 0.3 (seen in training)</option><option value="1">noise 0.1 (never seen)</option></select> </label></div>
 <div class="key" id="key"></div><div id="plots"></div>
 <details><summary>Show the numbers</summary><div class="wrap" id="tab"></div></details>
-<h2>3. The same moments under different physics</h2>
-<p>Each pair of dots is one 20-step window, replayed from identical states and actions. Grey is normal physics, blue is the physics you choose. Only the physics differs, so a detector that separates the two has noticed the dynamics.</p>
-<div class="row"><label>Robot <select id="task"></select></label><label>Physics <select id="set"></select></label>
-<label>Detector <select id="enc"><option value="C">residual input, same setting</option><option value="D">residual input, similar effect</option><option value="A">raw input, same setting</option></select></label></div>
+<h2>3. Matched windows: the same states and actions under different dynamics</h2>
+<p>Each pair of dots is one 20-step window, replayed from identical states and actions. Grey is nominal dynamics, blue is the setting you choose. Only the dynamics differ, so a detector that separates the two is sensitive to them.</p>
+<div class="row"><label>Robot <select id="task"></select> </label> <label>Dynamics setting <select id="set"></select></label>
+<label>Detector <select id="enc"><option value="C">residual input, same setting</option><option value="D">residual input, similar effect</option><option value="A">raw input, same setting</option></select> </label></div>
 <p id="say"></p><div id="strip"></div>
 <p class="mut">One agent per robot (seed 0). Scores are divided by the 5% alarm threshold, so an alarm fires to the right of 1. This page shows recorded runs and stored results; it runs no simulation.</p>
 <div id="tip"></div>
@@ -41,29 +41,29 @@ button{font:inherit;font-size:14px;padding:3px 12px}
 const D=/*DATA*/null,$=i=>document.getElementById(i),T=Object.keys(D.curves);
 const col=b=>({raw:'#257de0',latent:'#00b894',residual:'#f47230'})[D.info[b][0].split(' ')[0]];
 const pct=v=>Math.round(v*100)+'%',tip=$('tip');
-const simple=b=>D.info[b][1]=='not learned',nm=b=>simple(b)?D.info[b][2]+' (not learned)':D.info[b][0]+' input, '+D.info[b][1]+(D.info[b][2]?', '+D.info[b][2]:'');
+const simple=b=>D.info[b][1]=='not learned',nm=b=>simple(b)?D.info[b][2]+' (non-learned)':D.info[b][0]+' input, '+D.info[b][1]+(D.info[b][2]?', '+D.info[b][2]:'');
 const pt=(t,b)=>{const p=D.curves[t][b][+$('rate').value],j=+$('jit').value;return[j==2?Math.max(p[0],p[1]):p[j],p[2]]};
-$('key').innerHTML=[['#257de0','raw input'],['#00b894','latent-transition input'],['#f47230','residual input']].map(k=>`<span><i class="sw" style="background:${k[0]}"></i>${k[1]}</span>`).join('')+'<span>● same setting</span><span>■ similar effect</span><span>▲ remedy</span><span>○ □ order-aware</span><span>✕ not learned</span>';
+$('key').innerHTML=[['#257de0','raw input'],['#00b894','latent-transition input'],['#f47230','residual input']].map(k=>`<span><i class="sw" style="background:${k[0]}"></i>${k[1]}</span>`).join(' ')+' <span>● same setting</span> <span>■ similar effect</span> <span>▲ false-alarm mitigation</span> <span>○ □ order-aware</span> <span>✕ non-learned</span>';
 function mark(b,x,y){const c=col(b),v=D.info[b][2],h=v=='order-aware',a=`fill="${h?'#fff':c}" stroke="${h?c:'#fff'}" stroke-width="${h?2:1}" data-b="${b}"`;
  if(simple(b))return`<path d="M${x-5} ${y-5}L${x+5} ${y+5}M${x+5} ${y-5}L${x-5} ${y+5}" stroke="#191919" stroke-width="2.5" data-b="${b}"/>`;
  if(v&&!h)return`<path d="M${x} ${y-6}L${x+6} ${y+5}L${x-6} ${y+5}Z" ${a}/>`;
  return D.info[b][1]=='same setting'?`<circle cx="${x}" cy="${y}" r="5" ${a}/>`:`<rect x="${x-4.5}" y="${y-4.5}" width="9" height="9" ${a}/>`}
 function plots(){const i=+$('rate').value;$('rv').textContent=(D.rates[i]*100)+'%';
  const X=v=>44+v*190,Y=v=>190-v*160;
- $('plots').innerHTML=T.map(t=>{let s=`<svg viewBox="0 0 250 232" data-t="${t}" role="img" aria-label="${t}: harmful changes caught against false alarms"><text class="t" x="44" y="16">${t}</text><rect x="${X(0)}" y="${Y(1)}" width="19" height="16" fill="#dcdcd8"/>`;
+ $('plots').innerHTML=T.map(t=>{let s=`<svg viewBox="0 0 250 232" data-t="${t}" role="img" aria-label="${t}: harmful detection against false alarms"><text class="t" x="44" y="16">${t}</text><rect x="${X(0)}" y="${Y(1)}" width="19" height="16" fill="#dcdcd8"/>`;
  for(const v of[0,.5,1])s+=`<path d="M${X(0)} ${Y(v)}H${X(1)}M${X(v)} ${Y(0)}V${Y(1)}" stroke="#e6e6e6"/><text x="38" y="${Y(v)+4}" text-anchor="end">${pct(v)}</text><text x="${X(v)}" y="206" text-anchor="middle">${pct(v)}</text>`;
- s+=`<text x="139" y="224" text-anchor="middle">false alarms, unfamiliar states</text><text transform="translate(9 110) rotate(-90)" text-anchor="middle">harmful changes caught</text>`;
+ s+=`<text x="139" y="224" text-anchor="middle">false alarms, action noise</text><text transform="translate(9 110) rotate(-90)" text-anchor="middle">harmful detection</text>`;
  for(const b in D.curves[t]){const p=pt(t,b);s+=mark(b,X(p[0]),Y(p[1]))}return s+'</svg>'}).join('');
- $('tab').innerHTML='<table><tr><th>Detector</th>'+T.map(t=>`<th>${t}<br>false alarms / caught</th>`).join('')+'</tr>'+Object.keys(D.info).map(b=>`<tr><td>${nm(b)}</td>`+T.map(t=>{const p=pt(t,b);return`<td>${pct(p[0])} / ${pct(p[1])}</td>`}).join('')+'</tr>').join('')+'</table>'}
+ $('tab').innerHTML='<table><tr><th>Detector</th>'+T.map(t=>`<th>${t}<br>false alarms / harmful detection</th>`).join('')+'</tr>'+Object.keys(D.info).map(b=>`<tr><td>${nm(b)}</td>`+T.map(t=>{const p=pt(t,b);return`<td>${pct(p[0])} / ${pct(p[1])}</td>`}).join('')+'</tr>').join('')+'</table>'}
 $('plots').onmousemove=e=>{const b=e.target.dataset&&e.target.dataset.b;if(!b){tip.style.display='none';return}
- const p=pt(e.target.closest('svg').dataset.t,b);tip.textContent=`${nm(b)}: ${pct(p[0])} false alarms, ${pct(p[1])} caught`;
+ const p=pt(e.target.closest('svg').dataset.t,b);tip.textContent=`${nm(b)}: ${pct(p[0])} false alarms, ${pct(p[1])} harmful detection`;
  tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=e.clientY+14+'px'};
 $('plots').onmouseleave=()=>tip.style.display='none';
 const label=n=>n.split(',').map(p=>{const[f,l]=p.split('=');return f+' ×'+l}).join(', ');
 function strip(){const t=$('task').value,M=D.matched[t],k=+$('set').value,S=M[$('enc').value],n=S[0],c=S[k];
  const mx=Math.max(1.5,...n,...c)*1.04,X=v=>20+v/mx*860;let win=0;for(const a of c)for(const b of n)win+=a>b?1:a==b?.5:0;win/=c.length*n.length;
  const o=n.map((_,i)=>i).sort((a,b)=>n[a]-n[b]);
- $('say').innerHTML=`Detection score <b>${win.toFixed(2)}</b> (0.5 is chance, 1 is perfect). Alarms: <b>${c.filter(v=>v>1).length} of ${c.length}</b> windows under ${label(M.names[k])}, <b>${n.filter(v=>v>1).length} of ${n.length}</b> under normal physics.`;
+ $('say').innerHTML=`Detection score <b>${win.toFixed(2)}</b> (0.5 is chance, 1 is perfect). Alarms: <b>${c.filter(v=>v>1).length} of ${c.length}</b> windows under ${label(M.names[k])}, <b>${n.filter(v=>v>1).length} of ${n.length}</b> under nominal dynamics.`;
  let s=`<svg viewBox="0 0 900 306" role="img" aria-label="Scores of matched windows"><path d="M${X(1)} 18V270" stroke="#666" stroke-dasharray="4 3"/><text x="${X(1)+5}" y="16">alarm threshold</text>`;
  o.forEach((i,r)=>{const y=26+r*6;s+=`<path d="M${X(n[i])} ${y}H${X(c[i])}" stroke="#d6d6d6"/><circle cx="${X(n[i])}" cy="${y}" r="3" fill="#8a8a8a"/><circle cx="${X(c[i])}" cy="${y}" r="3" fill="#257de0"/>`});
  const st=mx>8?5:mx>3?1:.5;for(let v=0;v<=mx;v+=st)s+=`<text x="${X(v)}" y="284" text-anchor="middle">${v}</text>`;
@@ -73,8 +73,8 @@ $('task').innerHTML=T.map(t=>`<option>${t}</option>`).join('');$('rate').oninput
 const F=D.film,FN={mass:'a 38% heavier body',friction:'38% more friction',gravity:'gravity 38% stronger'};let play=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 function film(){const t=$('ft').value,f=$('ff').value,I=F[t],say=(n,x)=>x.seconds_to_end===null?`${n}, it covers ${x.metres} m in five seconds`:`${n}, it leaves its healthy range after ${x.seconds_to_end} s`;
  $('fl').textContent=FN[f];$('film').src=`media/${t}_${f}.${play?'gif':'jpg'}`;$('pp').textContent=play?'Pause':'Play';
- $('film').alt=`${t} under normal physics, with jittered movements, and with ${FN[f]}`;
- $('fs').textContent=say('Under normal physics',I.normal)+'. '+say('With jittered movements',I.noise)+'. '+say('With '+FN[f],I[f])+'.'}
+ $('film').alt=`${t} under nominal dynamics, with action noise, and with ${FN[f]}`;
+ $('fs').textContent=say('Under nominal dynamics',I.normal)+'. '+say('With action noise',I.noise)+'. '+say('With '+FN[f],I[f])+'.'}
 $('ft').innerHTML=T.map(t=>`<option>${t}</option>`).join('');$('ft').onchange=$('ff').onchange=film;$('pp').onclick=()=>{play=!play;film()};film();
 plots();sets();$('set').value=D.matched[T[0]].names.indexOf('mass=1.38');strip();
 </script></body></html>
